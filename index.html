@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Event Speedrun Analytics PRO</title>
+    <script src="/echarts.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; padding: 20px; max-width: 1600px; margin: 0 auto; font-size: 14px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .header h1 { font-size: 24px; color: #38bdf8; }
+        .header p { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+        .card { background: #131c31; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; font-size: 12px; }
+        .filters label { display: block; color: #94a3b8; margin-bottom: 4px; }
+        .filters select, .filters input[type="date"], .search-input { width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 7px 10px; border-radius: 8px; font-size: 12px; }
+        .btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: 0.15s; }
+        .btn:hover { background: #334155; }
+        .tab-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #1e293b; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-title { font-size: 12px; color: #94a3b8; }
+        .kpi-val { font-size: 22px; font-weight: 700; margin: 4px 0; }
+        .kpi-sub { font-size: 11px; color: #64748b; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+        @media (max-width: 900px) { .grid-2, .grid-3-1 { grid-template-columns: 1fr; } }
+        .space-y > * + * { margin-top: 16px; }
+        .hidden { display: none !important; }
+        .chart-box { width: 100%; height: 320px; }
+        .chart-tall { width: 100%; height: 420px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+        th { color: #94a3b8; padding: 8px; border-bottom: 1px solid #334155; }
+        td { padding: 8px; border-bottom: 1px solid #1e293b; }
+        tr:hover td { background: rgba(30, 41, 59, 0.5); }
+        .c-green { color: #34d399; } .c-cyan { color: #38bdf8; } .c-amber { color: #fbbf24; } .c-rose { color: #fb7185; } .c-purple { color: #c084fc; } .c-muted { color: #64748b; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+        .modal-card { max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>❄ EVENT SPEEDRUN ANALYTICS PRO</h1>
+            <p>Полная телеметрия забегов: Белый Холод, Зомби Мороз, сплиты, цели и составы</p>
+        </div>
+        <button onclick="resetFilters()" class="btn">🔄 Сбросить фильтры</button>
+    </div>
+
+    <div class="card filters">
+        <div>
+            <label>Игра / Ивент</label>
+            <select id="f-game" onchange="loadStats()">
+                <option value="all">Все игры</option>
+            </select>
+        </div>
+        <div>
+            <label>Режим</label>
+            <select id="f-scope" onchange="loadStats()">
+                <option value="all">Все раны</option>
+                <option value="my" selected>Моя команда</option>
+                <option value="global">Другие игроки</option>
+            </select>
+        </div>
+        <div>
+            <label>Звезды</label>
+            <select id="f-stars" onchange="loadStats()">
+                <option value="0">Все ★</option>
+                <option value="3">3 ★★★</option>
+                <option value="2">2 ★★</option>
+                <option value="1">1 ★</option>
+            </select>
+        </div>
+        <div>
+            <label>Сервер</label>
+            <select id="f-server" onchange="loadStats()"><option value="all">Все серверы</option></select>
+        </div>
+        <div>
+            <label>Конкретный игрок</label>
+            <select id="f-player" onchange="loadStats()"><option value="0">Любой игрок</option></select>
+        </div>
+        <div>
+            <label>Мин. выживших</label>
+            <select id="f-surv" onchange="loadStats()">
+                <option value="0">Любое кол-во</option>
+                <option value="6">Фулл пати (6/6)</option>
+                <option value="5">От 5 игроков</option>
+                <option value="4">От 4 игроков</option>
+            </select>
+        </div>
+        <div>
+            <label>Дата от</label>
+            <input type="date" id="f-from" onchange="loadStats()">
+        </div>
+        <div>
+            <label>Дата до</label>
+            <input type="date" id="f-to" onchange="loadStats()">
+        </div>
+        <div style="display:flex; align-items:end; padding-bottom:6px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#e2e8f0; margin:0;">
+                <input type="checkbox" id="f-win" checked onchange="loadStats()"> Только победы
+            </label>
+        </div>
+    </div>
+
+    <div id="kpi-grid" class="kpi-grid"></div>
+
+    <div class="tabs">
+        <button onclick="switchTab('overview')" id="tab-overview" class="btn tab-btn active">📈 Обзор и Динамика</button>
+        <button onclick="switchTab('locations')" id="tab-locations" class="btn tab-btn">🗺 Локации (Splits)</button>
+        <button onclick="switchTab('goals')" id="tab-goals" class="btn tab-btn">🎯 Задания (Goals)</button>
+        <button onclick="switchTab('players')" id="tab-players" class="btn tab-btn">👥 Игроки и Составы</button>
+        <button onclick="switchTab('matches')" id="tab-matches" class="btn tab-btn">📜 История каток</button>
+    </div>
+
+
+    <!-- Контент вкладок (будет заполняться скриптом ниже) -->
+    <div id="content-area"></div>
+    <!-- ВКЛАДКА 1: ОБЗОР -->
+    <div id="view-overview" class="tab-view space-y">
+        <div class="grid-3-1">
+            <div class="card">
+                <h3 style="margin-bottom:8px;">📈 Динамика чистого времени и прогресс PB</h3>
+                <div id="chart-pb-trend" class="chart-box"></div>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom:8px;">🖥 Сравнение серверов</h3>
+                <div id="chart-servers" class="chart-box"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3 style="margin-bottom:8px;">📊 Распределение времени забегов (Гистограмма стабильности)</h3>
+            <div id="chart-hist" class="chart-box"></div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ЛОКАЦИИ -->
+    <div id="view-locations" class="tab-view hidden space-y">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3>⏱ Прохождение выбранной локации по каткам</h3>
+                <select id="loc-selector" onchange="renderLocTrend()" class="search-input" style="width:240px;"></select>
+            </div>
+            <div id="chart-loc-trend" class="chart-box"></div>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <h3 style="margin-bottom:8px;">📊 Рекорд (Gold Split) vs Среднее время</h3>
+                <div id="chart-loc-bar" class="chart-box"></div>
+            </div>
+            <div class="card" style="overflow-x:auto;">
+                <h3 style="margin-bottom:8px;">🏆 Таблица всех локаций (Gold Splits)</h3>
+                <table>
+                    <thead><tr><th>#</th><th>Локация</th><th>Рекорд 2026</th><th>Абс. Gold</th><th>Среднее</th><th>Худшее</th><th>Потеря</th></tr></thead>
+                    <tbody id="tbl-locations"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ЗАДАНИЯ -->
+    <div id="view-goals" class="tab-view hidden space-y">
+        <div class="card">
+            <h3 style="margin-bottom:8px;">🎯 Топ-15 самых долгих заданий</h3>
+            <div id="chart-goals" class="chart-tall"></div>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3>📋 Детальная статистика по всем заданиям</h3>
+                <input type="text" id="goal-search" oninput="renderGoalsTable()" placeholder="Поиск задания..." class="search-input" style="width:240px;">
+            </div>
+            <table>
+                <thead><tr><th>Задание</th><th>Выпадений</th><th>Лучшее</th><th>Среднее</th><th>Худшее</th><th>Суммарно</th></tr></thead>
+                <tbody id="tbl-goals"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ИГРОКИ И СОСТАВЫ -->
+    <div id="view-players" class="tab-view hidden space-y">
+        <div class="card" style="overflow-x:auto;">
+            <h3 style="margin-bottom:8px;">🔥 Лучшие составы пати (Топ-20)</h3>
+            <table>
+                <thead><tr><th>Состав команды</th><th>Игр</th><th>Лучший PB</th><th>Среднее</th><th>Доля 3★</th></tr></thead>
+                <tbody id="tbl-squads"></tbody>
+            </table>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3>👥 Индивидуальный рейтинг игроков (MVP)</h3>
+                <input type="text" id="player-search" oninput="renderPlayersTable()" placeholder="Поиск ника..." class="search-input" style="width:240px;">
+            </div>
+            <table>
+                <thead><tr><th>Игрок</th><th>Ранг</th><th>Игр</th><th>Выжил %</th><th>Ср. подарки</th><th>Ср. киллы</th><th>Смертей</th><th>Лучший ран</th></tr></thead>
+                <tbody id="tbl-players"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 5: ИСТОРИЯ МАТЧЕЙ -->
+    <div id="view-matches" class="tab-view hidden">
+        <div class="card" style="overflow-x:auto;">
+            <h3 style="margin-bottom:8px;">📜 История матчей (нажми на строку для разбора)</h3>
+            <table>
+                <thead><tr><th>Дата (UTC)</th><th>Чистое время</th><th>Лобби</th><th>Звезды</th><th>Выжило</th><th>Подарки</th><th>Сервер</th><th>Статус</th></tr></thead>
+                <tbody id="tbl-matches"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО -->
+    <div id="match-modal" class="modal hidden" onclick="if(event.target===this) closeModal()">
+        <div class="card modal-card space-y">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:10px;">
+                <h2 id="modal-title" class="c-cyan">Детали матча</h2>
+                <button onclick="closeModal()" class="btn">&times;</button>
+            </div>
+            <div id="modal-body" class="space-y"></div>
+        </div>
+    </div>
+
+<script>
+let DATA = null;
+let charts = {};
+
+const fmtTime = (sec) => {
+    if (sec === null || sec === undefined) return "--:--";
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+};
+
+async function init() {
+    const res = await fetch('/api/filters');
+    const f = await res.json();
+    
+    const gameSel = document.getElementById('f-game');
+    f.games.forEach(g => gameSel.innerHTML += `<option value="${g}">${g}</option>`);
+
+    const srvSel = document.getElementById('f-server');
+    f.servers.forEach(s => srvSel.innerHTML += `<option value="${s}">${s}</option>`);
+    
+    const plSel = document.getElementById('f-player');
+    f.players.forEach(p => plSel.innerHTML += `<option value="${p.player_id}">${p.username} (${p.games})</option>`);
+    
+    await loadStats();
+}
+
+function resetFilters() {
+    document.getElementById('f-game').value = 'all';
+    document.getElementById('f-scope').value = 'my';
+    document.getElementById('f-stars').value = '0';
+    document.getElementById('f-server').value = 'all';
+    document.getElementById('f-player').value = '0';
+    document.getElementById('f-surv').value = '0';
+    document.getElementById('f-from').value = '';
+    document.getElementById('f-to').value = '';
+    document.getElementById('f-win').checked = true;
+    loadStats();
+}
+
+async function loadStats() {
+    const params = new URLSearchParams({
+        game: document.getElementById('f-game').value,
+        scope: document.getElementById('f-scope').value,
+        stars: document.getElementById('f-stars').value,
+        server: document.getElementById('f-server').value,
+        player_id: document.getElementById('f-player').value,
+        min_survivors: document.getElementById('f-surv').value,
+        date_from: document.getElementById('f-from').value,
+        date_to: document.getElementById('f-to').value,
+        win_only: document.getElementById('f-win').checked
+    });
+
+    const res = await fetch(`/api/stats?${params}`);
+    DATA = await res.json();
+
+    if (DATA.empty) {
+        document.getElementById('kpi-grid').innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:#94a3b8;">По выбранным фильтрам матчей не найдено.</div>`;
+        return;
+    }
+
+    renderKPI();
+    renderAllCharts();
+    renderTables();
+}
+
+function renderKPI() {
+    const k = DATA.kpi;
+    const cards = [
+        { title: `PB ${DATA.year} / Абс.`, val: `${fmtTime(k.pb_year)} / ${fmtTime(k.pb_all)}`, sub: `Идеал (SoB): ${fmtTime(k.sob_all)}`, cls: 'c-green' },
+        { title: 'Запас времени (Save)', val: `-${k.potential_save} сек`, sub: 'Разница PB и Sum of Best', cls: 'c-amber' },
+        { title: 'Среднее / Медиана', val: `${fmtTime(k.avg_time)} / ${fmtTime(k.median_time)}`, sub: `Разброс (σ): ±${k.std_dev}с`, cls: 'c-cyan' },
+        { title: 'Всего ранов', val: k.total_runs, sub: `Доля 3★: ${k.three_star_rate}%`, cls: '' },
+        { title: 'Ср. подарки / Выжило', val: `${k.avg_gifts} 🎁 / ${k.avg_survivors} ❤️`, sub: 'В среднем за забег', cls: 'c-purple' },
+        { title: 'Ср. ожидание лобби', val: `${k.avg_lobby} сек`, sub: 'Разница raw и clean времени', cls: 'c-muted' }
+    ];
+
+    document.getElementById('kpi-grid').innerHTML = cards.map(c => `
+        <div class="card">
+            <div class="kpi-title">${c.title}</div>
+            <div class="kpi-val ${c.cls}">${c.val}</div>
+            <div class="kpi-sub">${c.sub}</div>
+        </div>
+    `).join('');
+}
+
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(`view-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).classList.add('active');
+    Object.values(charts).forEach(ch => ch && ch.resize());
+}
+
+function getChart(id) {
+    if (!charts[id]) charts[id] = echarts.init(document.getElementById(id));
+    return charts[id];
+}
+
+function renderAllCharts() {
+    // 1. График PB тренда
+    let bestSoFar = Infinity;
+    const dates = [], times = [], pbLine = [];
+    DATA.matches.forEach(m => {
+        dates.push(m.played_at.slice(0, 10));
+        times.push(m.clean_duration);
+        if (m.clean_duration < bestSoFar) bestSoFar = m.clean_duration;
+        pbLine.push(bestSoFar);
+    });
+
+    getChart('chart-pb-trend').setOption({
+        tooltip: { trigger: 'axis', formatter: p => `${p[0].axisValue}<br/>Время: <b>${fmtTime(p[0].data)}</b><br/>PB на тот момент: <b>${fmtTime(p[1].data)}</b>` },
+        xAxis: { type: 'category', data: dates, axisLabel: { color: '#64748b' } },
+        yAxis: { type: 'value', min: v => Math.floor(v.min * 0.95), axisLabel: { color: '#64748b', formatter: v => fmtTime(v) }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        series: [
+            { name: 'Забег', type: 'scatter', data: times, itemStyle: { color: '#38bdf8', opacity: 0.7 } },
+            { name: 'Рекорд (PB)', type: 'line', step: 'end', data: pbLine, lineStyle: { color: '#10b981', width: 2 }, itemStyle: { color: '#10b981' } }
+        ]
+    });
+
+    // 2. Серверы
+    getChart('chart-servers').setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: DATA.servers.map(s => s.server), axisLabel: { color: '#94a3b8' } },
+        yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        series: [
+            { name: 'Ср. забег (с)', type: 'bar', data: DATA.servers.map(s => s.avg), itemStyle: { color: '#3b82f6' } },
+            { name: 'Ср. лобби (с)', type: 'bar', data: DATA.servers.map(s => s.avg_lobby), itemStyle: { color: '#f59e0b' } }
+        ]
+    });
+
+    // 3. Гистограмма распределения
+    const buckets = {};
+    times.forEach(t => { const b = Math.floor(t / 30) * 30; buckets[b] = (buckets[b] || 0) + 1; });
+    const bKeys = Object.keys(buckets).sort((a, b) => a - b);
+    getChart('chart-hist').setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: bKeys.map(k => `${fmtTime(k)}-${fmtTime(+k+30)}`), axisLabel: { color: '#94a3b8' } },
+        yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        series: [{ type: 'bar', data: bKeys.map(k => buckets[k]), itemStyle: { color: '#8b5cf6', borderRadius: [4, 4, 0, 0] } }]
+    });
+
+    // 4. Локации Bar
+    getChart('chart-loc-bar').setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { textStyle: { color: '#94a3b8' } },
+        xAxis: { type: 'category', data: DATA.locations.map(l => l.name), axisLabel: { color: '#94a3b8', rotate: 25 } },
+        yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        series: [
+            { name: 'Gold Split', type: 'bar', data: DATA.locations.map(l => l.best_all), itemStyle: { color: '#eab308' } },
+            { name: 'Среднее', type: 'bar', data: DATA.locations.map(l => l.avg), itemStyle: { color: '#06b6d4' } }
+        ]
+    });
+
+    // Селектор локаций для тренда
+    const locSel = document.getElementById('loc-selector');
+    locSel.innerHTML = DATA.locations.map(l => `<option value="${l.index}">${l.index}. ${l.name}</option>`).join('');
+    renderLocTrend();
+
+    // 5. Топ-15 долгих целей
+    const topGoals = DATA.goals.slice(0, 15).reverse();
+    getChart('chart-goals').setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 200, right: 30, top: 20, bottom: 30 },
+        xAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        yAxis: { type: 'category', data: topGoals.map(g => g.name), axisLabel: { color: '#cbd5e1', fontSize: 11 } },
+        series: [
+            { name: 'Лучшее (с)', type: 'bar', data: topGoals.map(g => g.best), itemStyle: { color: '#10b981' } },
+            { name: 'Среднее (с)', type: 'bar', data: topGoals.map(g => g.avg), itemStyle: { color: '#f43f5e' } }
+        ]
+    });
+}
+function renderLocTrend() {
+    const idx = +document.getElementById('loc-selector').value;
+    const pts = [];
+    DATA.matches.forEach(m => {
+        const sp = m.splits.find(s => s.level_index === idx);
+        if (sp) pts.push([m.played_at.slice(0, 10), sp.duration]);
+    });
+    getChart('chart-loc-trend').setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: pts.map(p => p[0]), axisLabel: { color: '#64748b' } },
+        yAxis: { type: 'value', axisLabel: { color: '#64748b' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+        series: [{ type: 'line', smooth: true, data: pts.map(p => p[1]), itemStyle: { color: '#22d3ee' }, areaStyle: { opacity: 0.1 } }]
+    });
+}
+
+function renderTables() {
+    document.getElementById('tbl-locations').innerHTML = DATA.locations.map(l => `
+        <tr class="hover:bg-slate-800/50">
+            <td class="py-2 text-slate-500">${l.index}</td>
+            <td class="font-medium text-slate-200">${l.name}</td>
+            <td class="text-cyan-400">${fmtTime(l.best_year)}</td>
+            <td class="text-amber-400 font-bold">${fmtTime(l.best_all)}</td>
+            <td>${fmtTime(l.avg)}</td>
+            <td class="text-slate-500">${fmtTime(l.worst)}</td>
+            <td class="text-rose-400">+${l.time_loss}с</td>
+        </tr>`).join('');
+
+    document.getElementById('tbl-squads').innerHTML = DATA.squads.map(s => `
+        <tr class="hover:bg-slate-800/50">
+            <td class="py-2 font-medium text-slate-200">${s.players}</td>
+            <td>${s.games}</td>
+            <td class="text-emerald-400 font-bold">${fmtTime(s.pb)}</td>
+            <td>${fmtTime(s.avg)}</td>
+            <td>${s.stars3_rate}%</td>
+        </tr>`).join('');
+
+    document.getElementById('tbl-matches').innerHTML = [...DATA.matches].reverse().map((m, idx) => `
+        <tr onclick="openMatch(${DATA.matches.length - 1 - idx})" class="hover:bg-slate-800 cursor-pointer">
+            <td class="py-2">${m.played_at.replace('T', ' ').slice(0, 16)}</td>
+            <td class="font-bold text-cyan-400">${fmtTime(m.clean_duration)}</td>
+            <td class="text-slate-400">${m.lobby_wait}с</td>
+            <td class="text-amber-400">${'★'.repeat(m.stars)}</td>
+            <td>${m.survivors}/6</td>
+            <td>${m.gifts} 🎁</td>
+            <td>${m.server}</td>
+            <td>${m.is_win ? '<span class="text-emerald-400">Победа</span>' : '<span class="text-rose-400">Поражение</span>'}</td>
+        </tr>`).join('');
+
+    renderGoalsTable();
+    renderPlayersTable();
+}
+
+function renderGoalsTable() {
+    const q = document.getElementById('goal-search').value.toLowerCase();
+    const list = DATA.goals.filter(g => g.name.toLowerCase().includes(q));
+    document.getElementById('tbl-goals').innerHTML = list.map(g => `
+        <tr class="hover:bg-slate-800/50">
+            <td class="py-2 font-medium text-slate-200">${g.name}</td>
+            <td>${g.count}</td>
+            <td class="text-emerald-400">${g.best}с</td>
+            <td class="text-cyan-400 font-bold">${g.avg}с</td>
+            <td class="text-rose-400">${g.worst}с</td>
+            <td class="text-slate-400">${fmtTime(g.total_time)}</td>
+        </tr>`).join('');
+}
+
+function renderPlayersTable() {
+    const q = document.getElementById('player-search').value.toLowerCase();
+    const list = DATA.players.filter(p => p.username.toLowerCase().includes(q));
+    document.getElementById('tbl-players').innerHTML = list.map(p => `
+        <tr class="hover:bg-slate-800/50">
+            <td class="py-2 font-bold text-slate-200">${p.username}</td>
+            <td class="text-xs text-purple-400">${p.rank}</td>
+            <td>${p.games}</td>
+            <td>${p.survival_rate}%</td>
+            <td class="text-amber-400">${p.avg_gifts}</td>
+            <td class="text-rose-400">${p.avg_kills}</td>
+            <td>${p.deaths}</td>
+            <td class="text-emerald-400">${fmtTime(p.best_run)}</td>
+        </tr>`).join('');
+}
+
+function openMatch(idx) {
+    const m = DATA.matches[idx];
+    document.getElementById('modal-title').innerText = `Матч #${m.match_id} • ${fmtTime(m.clean_duration)} (${m.server})`;
+    document.getElementById('modal-body').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <h4 class="font-bold text-slate-300 mb-2">🗺 Сплиты локаций</h4>
+                <div class="space-y-1">${m.splits.map(s => `<div class="flex justify-between bg-slate-900 p-1.5 rounded"><span>${s.level_index}. ${s.level_name}</span><b>${fmtTime(s.duration)}</b></div>`).join('')}</div>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-300 mb-2">🎯 Выполненные задания (${m.goals.length})</h4>
+                <div class="space-y-1 max-h-60 overflow-y-auto">${m.goals.map(g => `<div class="flex justify-between bg-slate-900 p-1.5 rounded"><span>${g.goal_name}</span><b>${g.duration}с</b></div>`).join('')}</div>
+            </div>
+        </div>
+        <div>
+            <h4 class="font-bold text-slate-300 mb-2">👥 Статистика игроков в матче</h4>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2">${m.players.map(p => `<div class="bg-slate-900 p-2 rounded border border-slate-800"><b>${p.username}</b><br/>Киллы: ${p.kills} | Подарки: ${p.gifts} | Смерти: ${p.deaths}</div>`).join('')}</div>
+        </div>`;
+    document.getElementById('match-modal').classList.replace('hidden', 'flex');
+}
+
+function closeModal() { document.getElementById('match-modal').classList.replace('flex', 'hidden'); }
+window.addEventListener('resize', () => Object.values(charts).forEach(ch => ch && ch.resize()));
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Кэш и скомпилированные файлы Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Виртуальное окружение
+venv/
+.venv/
+env/
+
+# База данных в папке DB
+DB/whitecold.db
+DB/*.db-journal
+DB/*.db-wal
+DB/*.db-shm
+*.db
+*.sqlite3
+
+# Файлы с секретами и токенами
+.env
+
+# Настройки редакторов кода
+.vscode/
+.idea/
+
+echarts.min.js
+DB/update_owned.py
