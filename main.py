@@ -30,6 +30,7 @@ async def api_filters():
 @app.get("/api/stats")
 async def api_stats(
     game: str = "all",
+    owned: Literal["all", "public", "private"] = "all",
     scope: Literal["my", "global", "all"] = "my",
     stars: int = Query(0, ge=0, le=3),
     server: str = "all",
@@ -40,5 +41,5 @@ async def api_stats(
     min_survivors: int = Query(0, ge=0, le=6)
 ):
     return await build_full_analytics(
-        DB_PATH, game, scope, stars, server, player_id, win_only, date_from, date_to, min_survivors
+        DB_PATH, game, owned, scope, stars, server, player_id, win_only, date_from, date_to, min_survivors
     )

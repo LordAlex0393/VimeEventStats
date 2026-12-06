@@ -36,6 +36,7 @@ async def get_filter_options(db_path: str):
 async def build_full_analytics(
     db_path: str,
     game: str = "all",
+    owned: str = "all",
     scope: str = "my",
     stars: int = 0,
     server: str = "all",
@@ -58,6 +59,11 @@ async def build_full_analytics(
 
         filtered = []
         for m in all_matches:
+            is_priv = int(m.get("is_owned") or 0)
+            if owned == "private" and is_priv != 1:
+                continue
+            if owned == "public" and is_priv != 0:
+                continue
             if game != "all" and m.get("game") != game:
                 continue
             if win_only and m["is_win"] != 1:
@@ -83,6 +89,7 @@ async def build_full_analytics(
                 continue
 
             m["player_ids"] = pids
+            m["is_owned"] = is_priv
             filtered.append(m)
 
         if not filtered:
@@ -226,11 +233,13 @@ def _calculate_metrics(filtered, splits_map, goals_map, m_players_map, players_m
     servers_list.sort(key=lambda x: x["avg"])
 
     history = [{
-        "match_id": str(m["match_id"]), "server": m["server"], "played_at": m["played_at"],
-        "clean_duration": m["clean_duration"], "lobby_wait": m["total_raw_duration"] - m["clean_duration"],
+        "match_id": str(m["match_id"]), "game": m.get("game", ""), "server": m["server"],
+        "played_at": m["played_at"], "clean_duration": m["clean_duration"],
+        "lobby_wait": m["total_raw_duration"] - m["clean_duration"],
         "gifts": m["total_gifts"], "survivors": m["survivors_count"], "stars": m["stars"],
-        "is_win": m["is_win"], "splits": splits_map[m["match_id"]],
-        "goals": goals_map[m["match_id"]], "players": m_players_map[m["match_id"]]
+        "is_win": m["is_win"], "is_owned": m["is_owned"],
+        "splits": splits_map[m["match_id"]], "goals": goals_map[m["match_id"]],
+        "players": m_players_map[m["match_id"]]
     } for m in filtered]
 
     return {

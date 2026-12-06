@@ -36,6 +36,11 @@
         .c-green { color: #34d399; } .c-cyan { color: #38bdf8; } .c-amber { color: #fbbf24; } .c-rose { color: #fb7185; } .c-purple { color: #c084fc; } .c-muted { color: #64748b; }
         .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
         .modal-card { max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        th.sortable { cursor: pointer; user-select: none; transition: 0.15s; }
+        th.sortable:hover { color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
+        .badge-priv { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+        .badge-pub { background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 2px 6px; border-radius: 6px; font-size: 11px; }
+
     </style>
 </head>
 <body>
@@ -52,6 +57,14 @@
             <label>Игра / Ивент</label>
             <select id="f-game" onchange="loadStats()">
                 <option value="all">Все игры</option>
+            </select>
+        </div>
+        <div>
+            <label>Тип лобби</label>
+            <select id="f-owned" onchange="loadStats()">
+                <option value="all">Все (Паблик + Приват)</option>
+                <option value="public">🌐 Только обычные</option>
+                <option value="private">🔒 Только приватные</option>
             </select>
         </div>
         <div>
@@ -149,9 +162,17 @@
                 <div id="chart-loc-bar" class="chart-box"></div>
             </div>
             <div class="card" style="overflow-x:auto;">
-                <h3 style="margin-bottom:8px;">🏆 Таблица всех локаций (Gold Splits)</h3>
+                <h3 style="margin-bottom:8px;">🏆 Таблица локаций (нажми на столбец для сортировки)</h3>
                 <table>
-                    <thead><tr><th>#</th><th>Локация</th><th>Рекорд 2026</th><th>Абс. Gold</th><th>Среднее</th><th>Худшее</th><th>Потеря</th></tr></thead>
+                    <thead><tr>
+                        <th class="sortable" onclick="sortTable('locations','index')">#</th>
+                        <th class="sortable" onclick="sortTable('locations','name')">Локация</th>
+                        <th class="sortable" onclick="sortTable('locations','best_year')">Рекорд 2026</th>
+                        <th class="sortable" onclick="sortTable('locations','best_all')">Абс. Gold</th>
+                        <th class="sortable" onclick="sortTable('locations','avg')">Среднее</th>
+                        <th class="sortable" onclick="sortTable('locations','worst')">Худшее</th>
+                        <th class="sortable" onclick="sortTable('locations','time_loss')">Потеря</th>
+                    </tr></thead>
                     <tbody id="tbl-locations"></tbody>
                 </table>
             </div>
@@ -166,11 +187,18 @@
         </div>
         <div class="card" style="overflow-x:auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3>📋 Детальная статистика по всем заданиям</h3>
+                <h3>📋 Все задания (нажми на столбец для сортировки)</h3>
                 <input type="text" id="goal-search" oninput="renderGoalsTable()" placeholder="Поиск задания..." class="search-input" style="width:240px;">
             </div>
             <table>
-                <thead><tr><th>Задание</th><th>Выпадений</th><th>Лучшее</th><th>Среднее</th><th>Худшее</th><th>Суммарно</th></tr></thead>
+                <thead><tr>
+                    <th class="sortable" onclick="sortTable('goals','name')">Задание</th>
+                    <th class="sortable" onclick="sortTable('goals','count')">Выпадений</th>
+                    <th class="sortable" onclick="sortTable('goals','best')">Лучшее</th>
+                    <th class="sortable" onclick="sortTable('goals','avg')">Среднее</th>
+                    <th class="sortable" onclick="sortTable('goals','worst')">Худшее</th>
+                    <th class="sortable" onclick="sortTable('goals','total_time')">Суммарно</th>
+                </tr></thead>
                 <tbody id="tbl-goals"></tbody>
             </table>
         </div>
@@ -181,7 +209,13 @@
         <div class="card" style="overflow-x:auto;">
             <h3 style="margin-bottom:8px;">🔥 Лучшие составы пати (Топ-20)</h3>
             <table>
-                <thead><tr><th>Состав команды</th><th>Игр</th><th>Лучший PB</th><th>Среднее</th><th>Доля 3★</th></tr></thead>
+                <thead><tr>
+                    <th class="sortable" onclick="sortTable('squads','players')">Состав команды</th>
+                    <th class="sortable" onclick="sortTable('squads','games')">Игр</th>
+                    <th class="sortable" onclick="sortTable('squads','pb')">Лучший PB</th>
+                    <th class="sortable" onclick="sortTable('squads','avg')">Среднее</th>
+                    <th class="sortable" onclick="sortTable('squads','stars3_rate')">Доля 3★</th>
+                </tr></thead>
                 <tbody id="tbl-squads"></tbody>
             </table>
         </div>
@@ -191,7 +225,16 @@
                 <input type="text" id="player-search" oninput="renderPlayersTable()" placeholder="Поиск ника..." class="search-input" style="width:240px;">
             </div>
             <table>
-                <thead><tr><th>Игрок</th><th>Ранг</th><th>Игр</th><th>Выжил %</th><th>Ср. подарки</th><th>Ср. киллы</th><th>Смертей</th><th>Лучший ран</th></tr></thead>
+                <thead><tr>
+                    <th class="sortable" onclick="sortTable('players','username')">Игрок</th>
+                    <th class="sortable" onclick="sortTable('players','rank')">Ранг</th>
+                    <th class="sortable" onclick="sortTable('players','games')">Игр</th>
+                    <th class="sortable" onclick="sortTable('players','survival_rate')">Выжил %</th>
+                    <th class="sortable" onclick="sortTable('players','avg_gifts')">Ср. подарки</th>
+                    <th class="sortable" onclick="sortTable('players','avg_kills')">Ср. киллы</th>
+                    <th class="sortable" onclick="sortTable('players','deaths')">Смертей</th>
+                    <th class="sortable" onclick="sortTable('players','best_run')">Лучший ран</th>
+                </tr></thead>
                 <tbody id="tbl-players"></tbody>
             </table>
         </div>
@@ -200,9 +243,19 @@
     <!-- ВКЛАДКА 5: ИСТОРИЯ МАТЧЕЙ -->
     <div id="view-matches" class="tab-view hidden">
         <div class="card" style="overflow-x:auto;">
-            <h3 style="margin-bottom:8px;">📜 История матчей (нажми на строку для разбора)</h3>
+            <h3 style="margin-bottom:8px;">📜 История матчей (нажми на столбец для сортировки или на строку для разбора)</h3>
             <table>
-                <thead><tr><th>Дата (UTC)</th><th>Чистое время</th><th>Лобби</th><th>Звезды</th><th>Выжило</th><th>Подарки</th><th>Сервер</th><th>Статус</th></tr></thead>
+                <thead><tr>
+                    <th class="sortable" onclick="sortTable('matches','played_at')">Дата (UTC)</th>
+                    <th class="sortable" onclick="sortTable('matches','is_owned')">Тип</th>
+                    <th class="sortable" onclick="sortTable('matches','clean_duration')">Чистое время</th>
+                    <th class="sortable" onclick="sortTable('matches','lobby_wait')">Лобби</th>
+                    <th class="sortable" onclick="sortTable('matches','stars')">Звезды</th>
+                    <th class="sortable" onclick="sortTable('matches','survivors')">Выжило</th>
+                    <th class="sortable" onclick="sortTable('matches','gifts')">Подарки</th>
+                    <th class="sortable" onclick="sortTable('matches','server')">Сервер</th>
+                    <th class="sortable" onclick="sortTable('matches','is_win')">Статус</th>
+                </tr></thead>
                 <tbody id="tbl-matches"></tbody>
             </table>
         </div>
@@ -246,8 +299,11 @@ async function init() {
     await loadStats();
 }
 
+let sortState = { table: '', col: '', asc: true };
+
 function resetFilters() {
     document.getElementById('f-game').value = 'all';
+    document.getElementById('f-owned').value = 'all';
     document.getElementById('f-scope').value = 'my';
     document.getElementById('f-stars').value = '0';
     document.getElementById('f-server').value = 'all';
@@ -262,6 +318,7 @@ function resetFilters() {
 async function loadStats() {
     const params = new URLSearchParams({
         game: document.getElementById('f-game').value,
+        owned: document.getElementById('f-owned').value,
         scope: document.getElementById('f-scope').value,
         stars: document.getElementById('f-stars').value,
         server: document.getElementById('f-server').value,
@@ -279,6 +336,9 @@ async function loadStats() {
         document.getElementById('kpi-grid').innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:#94a3b8;">По выбранным фильтрам матчей не найдено.</div>`;
         return;
     }
+
+    // Сохраняем оригинальный индекс матча для модалки после сортировки
+    DATA.matches.forEach((m, i) => m._origIdx = i);
 
     renderKPI();
     renderAllCharts();
@@ -407,37 +467,56 @@ function renderLocTrend() {
     });
 }
 
+function sortTable(tableKey, col) {
+    if (!DATA || !DATA[tableKey]) return;
+    if (sortState.table === tableKey && sortState.col === col) {
+        sortState.asc = !sortState.asc;
+    } else {
+        sortState = { table: tableKey, col: col, asc: true };
+    }
+    const dir = sortState.asc ? 1 : -1;
+    DATA[tableKey].sort((a, b) => {
+        let va = a[col] ?? 999999;
+        let vb = b[col] ?? 999999;
+        if (typeof va === 'string') return va.localeCompare(vb) * dir;
+        return (va - vb) * dir;
+    });
+    renderTables();
+}
+
 function renderTables() {
     document.getElementById('tbl-locations').innerHTML = DATA.locations.map(l => `
-        <tr class="hover:bg-slate-800/50">
-            <td class="py-2 text-slate-500">${l.index}</td>
-            <td class="font-medium text-slate-200">${l.name}</td>
-            <td class="text-cyan-400">${fmtTime(l.best_year)}</td>
-            <td class="text-amber-400 font-bold">${fmtTime(l.best_all)}</td>
+        <tr>
+            <td class="c-muted">${l.index}</td>
+            <td><b>${l.name}</b></td>
+            <td class="c-cyan">${fmtTime(l.best_year)}</td>
+            <td class="c-amber"><b>${fmtTime(l.best_all)}</b></td>
             <td>${fmtTime(l.avg)}</td>
-            <td class="text-slate-500">${fmtTime(l.worst)}</td>
-            <td class="text-rose-400">+${l.time_loss}с</td>
+            <td class="c-muted">${fmtTime(l.worst)}</td>
+            <td class="c-rose">+${l.time_loss}с</td>
         </tr>`).join('');
 
     document.getElementById('tbl-squads').innerHTML = DATA.squads.map(s => `
-        <tr class="hover:bg-slate-800/50">
-            <td class="py-2 font-medium text-slate-200">${s.players}</td>
+        <tr>
+            <td><b>${s.players}</b></td>
             <td>${s.games}</td>
-            <td class="text-emerald-400 font-bold">${fmtTime(s.pb)}</td>
+            <td class="c-green"><b>${fmtTime(s.pb)}</b></td>
             <td>${fmtTime(s.avg)}</td>
             <td>${s.stars3_rate}%</td>
         </tr>`).join('');
 
-    document.getElementById('tbl-matches').innerHTML = [...DATA.matches].reverse().map((m, idx) => `
-        <tr onclick="openMatch(${DATA.matches.length - 1 - idx})" class="hover:bg-slate-800 cursor-pointer">
-            <td class="py-2">${m.played_at.replace('T', ' ').slice(0, 16)}</td>
-            <td class="font-bold text-cyan-400">${fmtTime(m.clean_duration)}</td>
-            <td class="text-slate-400">${m.lobby_wait}с</td>
-            <td class="text-amber-400">${'★'.repeat(m.stars)}</td>
+    const matchesList = sortState.table === 'matches' ? DATA.matches : [...DATA.matches].reverse();
+    document.getElementById('tbl-matches').innerHTML = matchesList.map(m => `
+        <tr onclick="openMatch(${m._origIdx})" style="cursor:pointer;">
+            <td>${m.played_at.replace('T', ' ').slice(0, 16)}</td>
+            <td>${m.is_owned === 1 ? '<span class="badge-priv">🔒 Приватка</span>' : '<span class="badge-pub">🌐 Обычная</span>'}</td>
+            <td class="c-cyan"><b>${fmtTime(m.clean_duration)}</b></td>
+            <td class="c-muted">${m.lobby_wait}с</td>
+            <td class="c-amber">${'★'.repeat(m.stars)}</td>
             <td>${m.survivors}/6</td>
             <td>${m.gifts} 🎁</td>
             <td>${m.server}</td>
-            <td>${m.is_win ? '<span class="text-emerald-400">Победа</span>' : '<span class="text-rose-400">Поражение</span>'}</td>
+            <td>${m.is_win ? '<span class="c-green">Победа</span>' : '<span class="c-rose">Поражение</span>'}</td>
         </tr>`).join('');
 
     renderGoalsTable();
@@ -448,13 +527,13 @@ function renderGoalsTable() {
     const q = document.getElementById('goal-search').value.toLowerCase();
     const list = DATA.goals.filter(g => g.name.toLowerCase().includes(q));
     document.getElementById('tbl-goals').innerHTML = list.map(g => `
-        <tr class="hover:bg-slate-800/50">
-            <td class="py-2 font-medium text-slate-200">${g.name}</td>
+        <tr>
+            <td><b>${g.name}</b></td>
             <td>${g.count}</td>
-            <td class="text-emerald-400">${g.best}с</td>
-            <td class="text-cyan-400 font-bold">${g.avg}с</td>
-            <td class="text-rose-400">${g.worst}с</td>
-            <td class="text-slate-400">${fmtTime(g.total_time)}</td>
+            <td class="c-green">${g.best}с</td>
+            <td class="c-cyan"><b>${g.avg}с</b></td>
+            <td class="c-rose">${g.worst}с</td>
+            <td class="c-muted">${fmtTime(g.total_time)}</td>
         </tr>`).join('');
 }
 
@@ -462,37 +541,38 @@ function renderPlayersTable() {
     const q = document.getElementById('player-search').value.toLowerCase();
     const list = DATA.players.filter(p => p.username.toLowerCase().includes(q));
     document.getElementById('tbl-players').innerHTML = list.map(p => `
-        <tr class="hover:bg-slate-800/50">
-            <td class="py-2 font-bold text-slate-200">${p.username}</td>
-            <td class="text-xs text-purple-400">${p.rank}</td>
+        <tr>
+            <td><b>${p.username}</b></td>
+            <td class="c-purple">${p.rank}</td>
             <td>${p.games}</td>
             <td>${p.survival_rate}%</td>
-            <td class="text-amber-400">${p.avg_gifts}</td>
-            <td class="text-rose-400">${p.avg_kills}</td>
+            <td class="c-amber">${p.avg_gifts}</td>
+            <td class="c-rose">${p.avg_kills}</td>
             <td>${p.deaths}</td>
-            <td class="text-emerald-400">${fmtTime(p.best_run)}</td>
+            <td class="c-green">${fmtTime(p.best_run)}</td>
         </tr>`).join('');
 }
 
-function openMatch(idx) {
-    const m = DATA.matches[idx];
-    document.getElementById('modal-title').innerText = `Матч #${m.match_id} • ${fmtTime(m.clean_duration)} (${m.server})`;
+function openMatch(origIdx) {
+    const m = DATA.matches.find(x => x._origIdx === origIdx);
+    const badge = m.is_owned === 1 ? '<span class="badge-priv">🔒 Приватка</span>' : '<span class="badge-pub">🌐 Обычная</span>';
+    document.getElementById('modal-title').innerHTML = `Матч #${m.match_id} • ${fmtTime(m.clean_duration)} (${m.server}) ${badge}`;
     document.getElementById('modal-body').innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid-2">
             <div>
-                <h4 class="font-bold text-slate-300 mb-2">🗺 Сплиты локаций</h4>
-                <div class="space-y-1">${m.splits.map(s => `<div class="flex justify-between bg-slate-900 p-1.5 rounded"><span>${s.level_index}. ${s.level_name}</span><b>${fmtTime(s.duration)}</b></div>`).join('')}</div>
+                <h4 style="margin-bottom:8px;">🗺 Сплиты локаций</h4>
+                <div class="space-y">${m.splits.map(s => `<div style="display:flex; justify-content:space-between; background:#0f172a; padding:6px 10px; border-radius:6px;"><span>${s.level_index}. ${s.level_name}</span><b>${fmtTime(s.duration)}</b></div>`).join('')}</div>
             </div>
             <div>
-                <h4 class="font-bold text-slate-300 mb-2">🎯 Выполненные задания (${m.goals.length})</h4>
-                <div class="space-y-1 max-h-60 overflow-y-auto">${m.goals.map(g => `<div class="flex justify-between bg-slate-900 p-1.5 rounded"><span>${g.goal_name}</span><b>${g.duration}с</b></div>`).join('')}</div>
+                <h4 style="margin-bottom:8px;">🎯 Выполненные задания (${m.goals.length})</h4>
+                <div class="space-y" style="max-height:240px; overflow-y:auto;">${m.goals.map(g => `<div style="display:flex; justify-content:space-between; background:#0f172a; padding:6px 10px; border-radius:6px;"><span>${g.goal_name}</span><b>${g.duration}с</b></div>`).join('')}</div>
             </div>
         </div>
         <div>
-            <h4 class="font-bold text-slate-300 mb-2">👥 Статистика игроков в матче</h4>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-2">${m.players.map(p => `<div class="bg-slate-900 p-2 rounded border border-slate-800"><b>${p.username}</b><br/>Киллы: ${p.kills} | Подарки: ${p.gifts} | Смерти: ${p.deaths}</div>`).join('')}</div>
+            <h4 style="margin-bottom:8px;">👥 Статистика игроков в матче</h4>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px;">${m.players.map(p => `<div style="background:#0f172a; padding:8px; border-radius:6px; border:1px solid #1e293b;"><b>${p.username}</b><br/><span class="c-muted">Киллы: ${p.kills} | Подарки: ${p.gifts} | Смерти: ${p.deaths}</span></div>`).join('')}</div>
         </div>`;
-    document.getElementById('match-modal').classList.replace('hidden', 'flex');
+    document.getElementById('match-modal').classList.remove('hidden');
 }
 
 function closeModal() { document.getElementById('match-modal').classList.replace('flex', 'hidden'); }
