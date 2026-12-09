@@ -575,7 +575,7 @@ function openMatch(origIdx) {
     document.getElementById('match-modal').classList.remove('hidden');
 }
 
-function closeModal() { document.getElementById('match-modal').classList.replace('flex', 'hidden'); }
+function closeModal() { document.getElementById('match-modal').classList.add('hidden'); }
 window.addEventListener('resize', () => Object.values(charts).forEach(ch => ch && ch.resize()));
 init();
 </script>

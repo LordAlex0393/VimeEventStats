@@ -43,3 +43,9 @@ async def api_stats(
     return await build_full_analytics(
         DB_PATH, game, owned, scope, stars, server, player_id, win_only, date_from, date_to, min_survivors
     )
+
+if __name__ == "__main__":
+    import uvicorn
+    os.chdir(BASE_DIR)
+    uvicorn.run(app, host="0.0.0.0", port=7000)
+
