@@ -496,8 +496,8 @@ function renderTables() {
             <td class="c-rose">+${l.time_loss}с</td>
         </tr>`).join('');
 
-    document.getElementById('tbl-squads').innerHTML = DATA.squads.map(s => `
-        <tr>
+    document.getElementById('tbl-squads').innerHTML = DATA.squads.map((s, idx) => `
+        <tr onclick="openSquadPB(${idx})" style="cursor:pointer;" title="Нажми, чтобы открыть лучший забег (PB) этого состава">
             <td><b>${s.players}</b></td>
             <td>${s.games}</td>
             <td class="c-green"><b>${fmtTime(s.pb)}</b></td>
@@ -576,6 +576,32 @@ function openMatch(origIdx) {
 }
 
 function closeModal() { document.getElementById('match-modal').classList.add('hidden'); }
+function openSquadPB(squadIdx) {
+    const squad = DATA.squads[squadIdx];
+    if (!squad) return;
+
+    // Если бэкенд уже передает ID лучшего матча (например, pb_match_id), используем его
+    if (squad.pb_match_id) {
+        const directMatch = DATA.matches.find(m => m.match_id === squad.pb_match_id);
+        if (directMatch) return openMatch(directMatch._origIdx);
+    }
+
+    // Иначе ищем матч по точному составу игроков и времени PB
+    const targetNames = squad.players.split(',').map(n => n.trim()).sort().join('|');
+    const matchingRuns = DATA.matches.filter(m => {
+        const runNames = m.players.map(p => p.username.trim()).sort().join('|');
+        return runNames === targetNames;
+    });
+
+    if (matchingRuns.length > 0) {
+        const bestMatch = matchingRuns.reduce((best, curr) => 
+            curr.clean_duration < best.clean_duration ? curr : best
+        );
+        openMatch(bestMatch._origIdx);
+    } else {
+        alert('Детали этого забега не найдены в текущем списке матчей.');
+    }
+}
 window.addEventListener('resize', () => Object.values(charts).forEach(ch => ch && ch.resize()));
 init();
 </script>
